@@ -1,0 +1,10 @@
+# 后端依赖（Python 3.11+，已在 3.13.12 验证）
+fastapi==0.115.14
+uvicorn==0.35.0
+SQLAlchemy==2.0.41
+PyMySQL==1.1.1
+PyJWT==2.10.1
+bcrypt==4.3.0
+# MySQL 8 默认 caching_sha2_password 认证需要它，否则启动时报
+# RuntimeError: 'cryptography' package is required ...
+cryptography>=43

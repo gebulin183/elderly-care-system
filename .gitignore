@@ -1,0 +1,42 @@
+# ============ 依赖（体积大、可重装）============
+.venv/
+venv/
+node_modules/
+
+# ============ 本地配置与密钥（含密码，禁止入库）============
+system/backend/.env
+.env
+*.pem
+*.key
+id_rsa*
+id_ed25519*
+
+# ============ 运行时数据 ============
+system/backend/data/
+*.db
+*.sqlite3
+*.log
+
+# ============ Python ============
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+
+# ============ 前端构建产物 ============
+# 由 npm run build 生成；克隆后需重新构建（见 README「前端构建」）
+system/frontend/dist/
+
+# ============ 编辑器与系统 ============
+.idea/
+.vscode/
+*.swp
+Thumbs.db
+desktop.ini
+~$*
+
+# ============ 临时文件 ============
+*.tmp
+*.bak
+*.orig
