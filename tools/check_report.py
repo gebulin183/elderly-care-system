@@ -153,7 +153,7 @@ def main() -> None:
     claims = {
         "10 张表": n_tables_sql == 10,
         "13 个外键": n_fk == 13,
-        "47 行": n_rows == 47,
+        "281 行": n_rows == 281,
     }
     for k, ok in claims.items():
         print(f"数字校验 {k}: sql 实际={n_tables_sql if '表' in k else n_fk if '外键' in k else n_rows} -> {'OK' if ok else '不符'}")

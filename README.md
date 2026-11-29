@@ -3,8 +3,9 @@
 本目录是本次课程设计的全部材料，包含 **Word 报告**、**7 张图的 drawio 源文件与 PNG**、
 **MySQL 建表脚本与演示数据**，以及用于复现和校验的 Python 脚本。
 
-> 说明：交付物包含三层——**设计文档 + 数据库脚本**、**生成/校验工具链**，以及 **`system/` 下的可运行系统**。
-> 系统用 FastAPI + React 实现报告中的三类角色与五条业务主线，`start.py` 一键启动；
+> 说明：交付物包含四层——**设计文档 + 数据库脚本**、**生成/校验工具链**、
+> **`system/` 下的可运行系统**，以及**项目总结报告与实机截图**。
+> 系统用 FastAPI + React 实现报告中的三类角色与五条业务主线，`start.bat` 一键启动；
 > `run.py` 只负责重新生成图表与报告，不启动业务系统。
 
 ---
@@ -30,7 +31,10 @@
 ```
 elderly-care-system/
 ├─ docs/
-│   └─ 社区智慧养老服务系统-开题报告.docx   ← 最终报告（28 页，18 张表 + 7 张图）
+│   ├─ 社区智慧养老服务系统-开题报告.docx   ← 开题报告（28 页，18 张表 + 7 张图）
+│   ├─ 项目总结报告.docx                   ← 项目总结（实现、数据、测试与复盘）
+│   ├─ 演示与答辩指南.md                   ← 演示脚本、预设问答、翻车预案
+│   └─ preview-*.png                       ← 系统实机截图（看板 / 工单 / 档案 / 预警 / 登录）
 ├─ diagrams/
 │   ├─ 01-系统总体架构图.drawio
 │   ├─ 02-系统功能模块图.drawio
@@ -42,12 +46,14 @@ elderly-care-system/
 │   └─ png/                      ← 与上面一一对应的 PNG（报告内嵌用）
 ├─ sql/
 │   ├─ schema.sql                ← 建库建表 + 索引 + 外键 + CHECK + 视图
-│   └─ data.sql                  ← 演示数据（47 行，覆盖各状态）
+│   └─ data.sql                  ← 演示数据（281 行，由 tools/seed_demo.py 生成）
 ├─ tools/
 │   ├─ diagrams.py               ← 绘图引擎（同一份布局导出 PNG 与 drawio）
 │   ├─ build_diagrams.py         ← 7 张图的布局定义
 │   ├─ spec.py                   ← 从 schema.sql 解析表结构
-│   ├─ build_report.py           ← 生成 Word 报告
+│   ├─ build_report.py           ← 生成开题报告
+│   ├─ build_summary.py          ← 生成项目总结报告
+│   ├─ seed_demo.py              ← 生成演示数据（写 MySQL + 导出 data.sql）
 │   ├─ check_sql.py              ← SQL 结构校验
 │   ├─ check_drawio.py           ← drawio 文件校验
 │   ├─ check_docx.py             ← 文档结构与图表数量校验
@@ -55,10 +61,12 @@ elderly-care-system/
 ├─ system/                       ← 可运行系统（FastAPI + React）
 │   ├─ backend/app/              ← 模型、路由、鉴权、种子数据
 │   └─ frontend/                 ← React 源码；dist/ 为构建产物（后端直接托管）
-├─ start.py                      ← 一键启动系统（初始化数据库 + 打开浏览器）
+├─ start.bat / stop.bat          ← 一键启动 / 停止（独立窗口，关掉即停止）
+├─ start.py                      ← 启动入口（数据库自检 + 建表 + 托管前端）
 ├─ .venv/                        ← 虚拟环境（Python 3.13，已装依赖）
 ├─ run.py                        ← 重新生成图表/报告并校验（工具链入口）
 ├─ requirements.txt              ← 工具链依赖清单
+├─ PROGRESS.md                   ← 开发过程记录（决策、踩坑、校验）
 └─ README.md
 ```
 
@@ -119,7 +127,29 @@ mysql -u root -p elderly_care < sql/data.sql
 ```
 
 `schema.sql` 会先 `DROP DATABASE IF EXISTS elderly_care` 再重建，**请确认没有同名数据库**。
-演示数据包含 3 个社区、4 个用户、6 位老人、3 名护工、6 个服务项目、8 条体征、3 份体检、6 张工单、4 条预警。
+
+演示数据规模（`sql/data.sql`，281 行）：
+
+| 表 | 行数 | 说明 |
+|---|---|---|
+| community | 4 | 四个社区网格 |
+| sys_user | 16 | 2 管理员 + 8 家属 + 6 护工，密码统一 `123456` |
+| elderly | 16 | 15 位在册 + 1 位已故（用于验证状态过滤） |
+| family_bind | 20 | 一位主要联系人 + 少量次要绑定 |
+| care_worker | 6 | 覆盖初/中/高三级，均分由评价回写 |
+| service_item | 8 | 助浴、陪诊、保洁、康复、代购、夜护、检测、慰藉 |
+| health_record | 118 | 近 14 天体征，24 条异常，按阈值派生预警 |
+| exam_record | 12 | 近半年体检，含 BMI 与总检结论 |
+| service_order | 50 | 状态 0~5 全覆盖（8/7/5/9/14/7） |
+| alert_record | 31 | 三级别 + 处理中/已关闭 + 跌倒、超时等非体征预警 |
+
+数据不是手写的，而是由 `tools/seed_demo.py` 按固定随机种子生成：
+写库的同时把同一份数据导出为 `sql/data.sql`，两边永远一致。
+
+```bash
+.venv\Scripts\python tools\seed_demo.py            # 重新生成并写入 MySQL
+.venv\Scripts\python tools\seed_demo.py --dry-run  # 只导出 SQL，不动数据库
+```
 
 ### 4. 重新生成与自检
 
@@ -167,9 +197,27 @@ python tools/check_report.py     # 校验图表编号、正文引用、数字一
 
 | 账号 | 角色 | 能做什么 |
 |---|---|---|
-| `admin` | 社区管理员 | 全部数据；建档、派单、处置预警、统计 |
-| `zhaoming` | 家属 | 只看绑定老人（王秀兰、周德福）；预约、评价、取消 |
+| `admin` | 社区管理员（阳光社区） | 全部数据；建档、派单、处置预警、统计 |
+| `zhangwei` | 社区管理员（幸福里社区） | 同上，但只看本社区数据 |
+| `zhaoming` | 家属 | 只看绑定的老人（王秀兰、马秀英）；预约、评价、取消 |
 | `wangli` | 护工 | 只看本社区工单；接单、开始/完成、上报体征 |
+
+登录页右下角有「快速切换演示身份」按钮，点一下即填好账号密码。
+其余家属账号：`liufang`、`sunqiang`、`chenjing`、`yangguang`、`xufeng`、`hanmei`、`wangfang`；
+其余护工账号：`zhangyong`、`zhoumin`、`liuyang`、`zhaolei`、`sunli`。
+
+### 界面预览
+
+| | |
+|---|---|
+| ![登录](docs/preview-login.png) | ![看板](docs/preview-dashboard.png) |
+| 登录页（含演示身份快切） | 总览看板：社区聚合、工单分布、7 天异常趋势、待处置预警 |
+| ![工单](docs/preview-orders.png) | ![档案](docs/preview-elderly.png) |
+| 服务工单：状态筛选、接单/开始/完成/取消 | 老人档案：体征趋势、最近体征、体检记录、服务记录 |
+| ![预警](docs/preview-alerts.png) | ![系统管理](docs/preview-admin.png) |
+| 健康预警：分级、处置、关闭 | 系统管理：用户、社区网格、服务项目维护 |
+
+> 截图由 `msedge --headless` 实机拍摄，数据来自本文档的演示数据。
 
 ### 已实现的功能
 

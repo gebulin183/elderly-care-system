@@ -1,7 +1,7 @@
 # 项目进度（内部工作记录）
 
 > 本文件是 agent 自用的状态记录，不是交付物。面向使用者的说明见 [README.md](README.md)。
-> 更新时间：2026-10-25　当前状态：**开题报告（28 页）+ 演示物料 + 可运行系统（已接本机 MySQL）**
+> 更新时间：2026-11-29　当前状态：**开题报告（28 页）+ 可运行系统 + 完善后的演示数据（281 行）+ 项目总结报告（17 页）**
 
 ---
 
@@ -34,6 +34,9 @@
 | R17 | 可运行系统（Python 后端） | ✅ 完成 | `system/`：FastAPI + React，`start.py` 启动；见 §6 |
 | R18 | 接入本机 MySQL | ✅ 完成 | 重置 root 密码 → 建库 `elderly_care` → `.env` 指向 MySQL，已跑通闭环 |
 | R19 | 改名开题报告并同步内容 | ✅ 完成 | 文档改名 + 技术选型改 FastAPI + 新增第 7 章进度安排（表 18），28 页 |
+| R20 | 完善演示数据 | ✅ 完成 | `tools/seed_demo.py`：281 行（4 社区/16 用户/16 老人/50 工单/118 体征/31 预警），随机种子固定，写库与导出 SQL 同源 |
+| R21 | 浏览器可预览 | ✅ 完成 | `start.bat` 启动后 `http://127.0.0.1:8000` 直接可用；`docs/preview-*.png` 为六张实机截图 |
+| R22 | 项目总结报告 | ✅ 完成 | `docs/项目总结报告.docx`（17 页 / 17 表 / 4 图），由 `tools/build_summary.py` 生成，复用开题报告排版 |
 
 ---
 
@@ -171,3 +174,7 @@ tools/build_diagrams.py ──► diagrams/*.drawio + diagrams/png/*.png
 | 2026-10-26 | 排查「前端无法运行」：①D 盘 `system/frontend` 缺 `node_modules`（同步时被排除）→ 已 `npm install`；②后端未运行 → 已启动；③Vite 只绑 IPv6 的 localhost，`127.0.0.1:5173` 连不上 → `vite.config.js` 加 `host: true` + `strictPort`；④MySQL 认证缓存过期后报 `cryptography is required` → 安装 `cryptography` 并写入 backend requirements。另给 `start.py` 加数据库预检与友好报错，README 补「跑不起来排查表」 |
 | 2026-10-26 | 后台 uvicorn 两次随会话终止（exit 1、无输出）。改为独立窗口：新增 `start.bat`（检查 .venv / dist、启动并保留窗口）与 `stop.bat`（按端口结束进程），用 `Start-Process cmd /c start.bat` 拉起并验证 8000 可访问 |
 | 2026-11-22 | 初始化本地 git 仓库（`main` 分支，首个提交 69 文件 / 1.58 MB）：新增 `.gitignore`（排除 `.venv`、`node_modules`、`system/backend/data`、`dist`、`.env`）；提交前脱敏——README 里的真实 MySQL 密码改为占位符、PROGRESS 两处提及去掉明文、`tools/reset_mysql_password.ps1` 去掉默认密码并要求显式传参。git 身份设为 `gebulin183` + GitHub noreply 邮箱。**尚未配置远程仓库** |
+| 2026-11-29 | 推到 GitHub `gebulin183/elderly-care-system`（SSH + main，首个提交 78e0446 / 69 文件） |
+| 2026-11-29 | 完善演示数据：写 `tools/seed_demo.py`（固定种子、主键显式、日期相对今天、写库同时导出 `sql/data.sql`），规模从 47 行扩到 281 行；修五处问题——①家属重复绑定违反 `uk_bind_elderly_user`（补 wangfang/uid 16）②PowerShell 改写脚本导致中文乱码（改为整体重写文件）③旧 data.sql 的 bcrypt 摘要与 123456 不匹配（重新生成并固定）④工单只覆盖 1/4 老人（改正取模方式）⑤异常日期未被抽样导致预警缺失（改为并入 spike 日期）；另把「今天」的体征与随访预警时间夹到当前时刻之前，消除未来时间戳 |
+| 2026-11-29 | 新增 `tools/build_summary.py` 与 `docs/项目总结报告.docx`（17 页 / 17 表 / 4 图，含实机截图）；过程中修排版问题：①重复分页导致空白页（改用 `pageBreakBefore`）②代码块被两端对齐拉散（改左对齐）③表格跨页留下孤立行（加 `cantSplit` + `keep_with_next`）④插图后溢出产生空白页；表号统一重排为 1~17 |
+| 2026-11-29 | 数据量口径修正：全表合计 281 行（此前多处写作 271），同步改 `build_report.py`、`build_summary.py`、`check_report.py`、`README.md`；`check_report` / `check_docx` 均通过 |
