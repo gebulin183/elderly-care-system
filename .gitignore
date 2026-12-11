@@ -40,3 +40,6 @@ desktop.ini
 *.tmp
 *.bak
 *.orig
+
+docs/_pages/
+docs/_summary_check.pdf
